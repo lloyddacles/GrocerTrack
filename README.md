@@ -59,8 +59,9 @@ number sharp — the scanner now asks for confirmation when the photo is ambiguo
 Data is stored locally in `grocery.db` (SQLite) and starts empty — no sample budgets, prices, or purchases. The first scan adds the first product; set your own category budgets on the Dashboard.
 
 ## Deploying to Vercel
-The repo includes a serverless entrypoint (`api/index.py`) and `vercel.json`, so a Vercel
-deployment will boot instead of failing with `FUNCTION_INVOCATION_FAILED`.
+Vercel's Python runtime auto-detects the Flask `app` object in `app.py` (supported entrypoints:
+`app.py`, `index.py`, `server.py`, `main.py`, `wsgi.py`), so no `vercel.json` or `api/` folder is
+needed — adding rewrites there breaks routing and produces a Flask 404.
 
 Two limitations to know about:
 
