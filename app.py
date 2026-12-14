@@ -772,7 +772,7 @@ def scan_page(next_url=None, msg=None):
       <button class="scan" style="width:100%;margin-top:8px" onclick="snapAndScan()">Snap &amp; Read Price</button>
       <button class="secondary" style="width:100%;margin-top:8px" onclick="stopTagCam()">Close Camera</button>
       <input id="tagFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="scanTagFile(this)">
-      <button class="secondary" style="width:100%;margin-top:8px" onclick="document.getElementById('tagFile').click()">🖼️ Use a Photo Instead</button>
+      <button class="secondary" style="width:100%;margin-top:8px" onclick="scanByBarcode()">📥 Scan Barcode</button>
       <div id="tagMsg" class="muted" style="margin:10px 0"></div>
       <div id="tagResult"></div>
       <div id="bigPrice" class="bigprice" style="display:none"></div>
@@ -907,6 +907,32 @@ async function loadProducts(){
   }catch(e){ box.innerHTML = '<div class="muted">Could not load products.</div>'; }
 }
 loadProducts();
+
+async function scanByBarcode(){
+  const barcode = prompt('Enter the product barcode (e.g. 4800012345678)');
+  if(!barcode) return;
+  const msg = tagMsg();
+  msg.textContent = 'Looking up barcode…';
+  try{
+    const r = await fetch('/api/lookup?barcode=' + encodeURIComponent(barcode));
+    const d = await r.json();
+    msg.textContent = '';
+    if(d.found){
+      document.getElementById('fPrice').value = d.price;
+      document.getElementById('fName').value = d.name;
+      document.getElementById('fBarcode').value = d.barcode;
+      const big = document.getElementById('bigPrice');
+      big.textContent = fmtPHP(d.price); big.style.display='block'; big.classList.remove('flash'); void big.offsetWidth; big.classList.add('flash');
+      tagMsg().innerHTML = '✅ Found in database: <strong>' + esc(d.name) + '</strong> — <strong>' + fmtPHP(d.price) + '</strong> — press <strong>Save changes</strong>.';
+      document.getElementById('tagResult').innerHTML = '<div class="alert">🏷️ <strong>' + fmtPHP(d.price) + '</strong> · ' + esc(d.name||'') + '</div>';
+    } else {
+      tagMsg().innerHTML = '❌ Barcode not found in database. You can <strong>save it as a new product</strong> — enter name, price, category, store below.<br><br>' + d.message;
+      document.getElementById('fBarcode').value = barcode;
+    }
+  }catch(e){
+    msg.textContent='❌ Could not reach the lookup service.';
+  }
+}
 
 function showScanResult(d){
   document.getElementById('fPrice').value = d.price;
