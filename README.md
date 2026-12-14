@@ -58,6 +58,26 @@ number sharp — the scanner now asks for confirmation when the photo is ambiguo
 
 Data is stored locally in `grocery.db` (SQLite) and starts empty — no sample budgets, prices, or purchases. The first scan adds the first product; set your own category budgets on the Dashboard.
 
+## Deploying to Vercel
+The repo includes a serverless entrypoint (`api/index.py`) and `vercel.json`, so a Vercel
+deployment will boot instead of failing with `FUNCTION_INVOCATION_FAILED`.
+
+Two limitations to know about:
+
+1. **Storage is temporary on Vercel.** Serverless filesystems are read-only except `/tmp`, so when the
+   `VERCEL` env var is set the DB is `/tmp/grocery.db` — wiped on cold start and not shared between
+   instances. For durable data set `GROCERY_DB` to a writable, persistent path (e.g. a mounted volume)
+   or move to a hosted database.
+2. **OCR needs the `tesseract` binary, which Vercel does not provide.** Photo scanning returns a clear
+   "OCR engine not installed" message there; typed-tag scanning, budgets, shopping list and the products
+   CRUD all work. For camera scanning, run the app on a machine/VPS with tesseract (or a Docker image).
+
+Environment variables:
+| Variable | Purpose |
+|---|---|
+| `GROCERY_DB` | Path to the SQLite file (overrides the default) |
+| `TESSERACT_CMD` | Path/name of the tesseract binary (default `tesseract`) |
+
 ## Roadmap
 - [ ] Expiry / inventory tracking
 - [ ] Price trend charts per item/store

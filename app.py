@@ -18,7 +18,24 @@ from datetime import datetime, date
 from flask import Flask, render_template_string, request, redirect, url_for, jsonify, g
 
 app = Flask(__name__)
-DATABASE = os.path.join(os.path.dirname(__file__), "grocery.db")
+def _default_db_path():
+    """Where grocery.db lives.
+
+    - GROCERY_DB env var wins (e.g. a mounted volume).
+    - Vercel/serverless filesystems are read-only except /tmp, and /tmp is
+      per-instance, so data there is temporary.
+    - Locally: next to app.py.
+    """
+    if os.environ.get("GROCERY_DB"):
+        return os.environ["GROCERY_DB"]
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return "/tmp/grocery.db"
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "grocery.db")
+
+DATABASE = _default_db_path()
+os.makedirs(os.path.dirname(DATABASE) or ".", exist_ok=True)
+
+TESSERACT_CMD = os.environ.get("TESSERACT_CMD", "tesseract")
 
 CATEGORIES = ["Produce", "Dairy & Eggs", "Meat & Seafood", "Bakery", "Pantry", "Frozen", "Beverages", "Snacks", "Household", "Other"]
 PH_STORES = ["SM Supermarket", "Puregold", "Robinsons Supermarket", "Landers", "S&R", "Hypermarket", "Palengke", "7-Eleven", "Mercury Drug", "Watsons", "Other"]
@@ -355,7 +372,7 @@ def _prepare_variants(img_bytes):
 
 def _run_tesseract_tsv(path, psm):
     return subprocess.run(
-        ["tesseract", path, "stdout", "--oem", "1", "--dpi", "300", "--psm", psm, "tsv"],
+        [TESSERACT_CMD, path, "stdout", "--oem", "1", "--dpi", "300", "--psm", psm, "tsv"],
         capture_output=True, text=True, timeout=20,
     )
 
