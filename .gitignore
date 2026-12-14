@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local database (contains your personal grocery data)
+grocery.db
+grocery.db-*
+*.db.bak
+*.bak
+
+# macOS / editor noise
+.DS_Store
+.idea/
+.vscode/
